@@ -64,6 +64,19 @@ void WrappedView::drop_ui()
   }
 }
 
+// A host may hold the view past the controller's terminate (editorhost
+// does on quit), but the plugin dies there. Destroy the GUI while the
+// plugin lives, then forget the plugin and the wrapper, so neither the
+// destructor nor a later call reaches them.
+void WrappedView::plugin_terminated()
+{
+  drop_ui();
+  _onReleaseAdditionalReferences = nullptr;
+  _onDestroy = nullptr;
+  _onRunLoopChanged = nullptr;
+  _plugin = nullptr;
+}
+
 void WrappedView::releaseAdditionalReferences()
 {
   // releases things like IContextMenu when the wrapper provided entries, but the user chose
@@ -77,6 +90,7 @@ void WrappedView::releaseAdditionalReferences()
 
 tresult PLUGIN_API WrappedView::isPlatformTypeSupported(FIDString type)
 {
+  if (!_plugin) return kResultFalse;
   static struct vst3_and_clap_match_types_t
   {
     const char *VST3;
@@ -103,6 +117,7 @@ tresult PLUGIN_API WrappedView::isPlatformTypeSupported(FIDString type)
 
 tresult PLUGIN_API WrappedView::attached(void *parent, FIDString /*type*/)
 {
+  if (!_plugin) return kResultFalse;
 #if WIN
   _window = {CLAP_WINDOW_API_WIN32, {parent}};
 #endif
@@ -158,6 +173,7 @@ tresult PLUGIN_API WrappedView::onKeyUp(char16 /*key*/, int16 /*keyCode*/, int16
 
 tresult PLUGIN_API WrappedView::getSize(ViewRect *size)
 {
+  if (!_plugin) return kResultFalse;
   ensure_ui();
   if (size)
   {
@@ -249,12 +265,14 @@ tresult PLUGIN_API WrappedView::setFrame(IPlugFrame *frame)
 
 tresult PLUGIN_API WrappedView::canResize()
 {
+  if (!_plugin) return kResultFalse;
   ensure_ui();
   return _extgui->can_resize(_plugin) ? kResultOk : kResultFalse;
 }
 
 tresult PLUGIN_API WrappedView::checkSizeConstraint(ViewRect *rect)
 {
+  if (!_plugin) return kResultFalse;
   ensure_ui();
   uint32_t w = rect->getWidth();
   uint32_t h = rect->getHeight();
@@ -281,6 +299,7 @@ bool WrappedView::request_resize(uint32_t width, uint32_t height)
 }
 tresult WrappedView::setContentScaleFactor(IPlugViewContentScaleSupport::ScaleFactor factor)
 {
+  if (!_plugin) return kResultFalse;
   ensure_ui();
   if (_extgui->set_scale(_plugin, factor))
   {

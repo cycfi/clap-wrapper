@@ -93,6 +93,7 @@ class WrappedView : public Steinberg::IPlugView,
 
   // wrapper needed interfaces
   bool request_resize(uint32_t width, uint32_t height);
+  void plugin_terminated();
 
  private:
   void ensure_ui();

@@ -181,6 +181,8 @@ tresult PLUGIN_API ClapAsVst3::terminate()
 
   if (_plugin)
   {
+    // The host may still hold the editor: its GUI goes before the plugin.
+    if (_wrappedview) _wrappedview->plugin_terminated();
     _os_attached.off();  // ensure we are detached
     if (_active)
     {
